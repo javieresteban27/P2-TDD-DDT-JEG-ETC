@@ -1,4 +1,6 @@
 ﻿using Nucleo.Seguridad;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace Nucleo.Modelos
 {
@@ -9,6 +11,28 @@ namespace Nucleo.Modelos
         public required string Nombre { get; set; }
         public required string Apellidos { get; set; }
         public required string Mail { get; set; }
+        public Usuario() { }
+
+        [SetsRequiredMembers]
+        public Usuario(string eMail, string nombre, string apellidos, string password)
+        {
+            Nombre_usuario = eMail;
+            Nombre = nombre;
+            Apellidos = apellidos;
+            Mail = eMail;
+            CambiaPassword(password);
+        }
+
+        [JsonIgnore]
+        public string EMail
+        {
+            get => Mail;
+            set => Mail = value;
+        }
+
+        public bool EsAdministrador { get; set; }
+        public bool EsGestor { get; set; }
+        public bool EsUsuario { get; set; } = true;
 
         // Se almacena el resultado del hash, no la contraseña en texto plano.
         public ResultadoHash Password { get; set; } = new();

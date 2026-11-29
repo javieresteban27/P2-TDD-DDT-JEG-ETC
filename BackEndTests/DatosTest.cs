@@ -7,19 +7,25 @@ namespace Nucleo.Tests;
 public class DatosTests
 {
     [TestMethod]
-    public void Constructor_CreaUsuarioDePruebaYUnProyecto()
+    public void Constructor_CreaUsuariosDePruebaYUnProyecto()
     {
         var datos = new Datos();
 
-        Assert.AreEqual(1, datos.Usuarios.Count);
+        Assert.AreEqual(2, datos.Usuarios.Count);
         Assert.AreEqual(0, datos.Roles.Count);
         Assert.AreEqual(1, datos.Proyectos.Count);
         Assert.AreEqual(0, datos.Logs.Count);
 
-        Usuario usuario = datos.LeerUsuario(1)!;
-        Assert.IsNotNull(usuario);
-        Assert.AreEqual("usuario@test.com", usuario.Mail);
-        Assert.AreSame(usuario, datos.LeerUsuario("USUARIO@TEST.COM"));
+        Usuario administrador = datos.LeerUsuario(1)!;
+        Assert.IsNotNull(administrador);
+        Assert.AreEqual("Administrador", administrador.Nombre);
+        Assert.AreEqual("Sistema General", administrador.Apellidos);
+        Assert.AreEqual("uadmin@ubu.es", administrador.Mail);
+        Assert.AreSame(administrador, datos.LeerUsuario("UADMIN@UBU.ES"));
+
+        Usuario tester = datos.LeerUsuario(2)!;
+        Assert.IsNotNull(tester);
+        Assert.AreEqual("Tester", tester.Nombre);
     }
 
     [TestMethod]
@@ -33,10 +39,9 @@ public class DatosTests
         Usuario? guardadoSegundo = datos.GuardarUsuario(segundo);
 
         Assert.AreSame(primero, guardadoPrimero);
-        Assert.AreEqual(2, primero.IdUsuario);
-        Assert.AreEqual(3, segundo.IdUsuario);
-        Assert.AreSame(primero, datos.LeerUsuario(2));
-        Assert.AreSame(segundo, datos.LeerUsuario("BEA@example.com"));
+        Assert.AreEqual(3, primero.IdUsuario);
+        Assert.AreEqual(4, segundo.IdUsuario);
+        Assert.AreSame(primero, datos.LeerUsuario(3)); Assert.AreSame(segundo, datos.LeerUsuario("BEA@example.com"));
         Assert.AreEqual("Usuario añadido: ana@example.com", datos.Logs[0].Mensaje);
         Assert.AreEqual("Usuario añadido: bea@example.com", datos.Logs[1].Mensaje);
     }
@@ -193,6 +198,50 @@ public class DatosTests
         Assert.AreEqual(
             1,
             datos.GuardarProyecto(new Proyecto { Nombre = "Nuevo proyecto" })!.Id);
+    }
+
+    [TestMethod]
+    public void LeerUsuarios_DevuelveTodosLosUsuarios()
+    {
+        var datos = new Datos();
+        int usuariosIniciales = datos.Usuarios.Count;
+        datos.GuardarUsuario(CrearUsuario(-1, "ana@example.com"));
+
+        List<Usuario> usuarios = datos.LeerUsuarios().ToList();
+
+        Assert.AreEqual(usuariosIniciales + 1, usuarios.Count);
+        Assert.IsTrue(usuarios.Any(u => u.Mail == "ana@example.com"));
+    }
+
+    [TestMethod]
+    public void GuardarUsuario_UsuarioNull_LanzaArgumentNullException()
+    {
+        var datos = new Datos();
+
+        Assert.ThrowsExactly<ArgumentNullException>(
+            () => datos.GuardarUsuario(null!));
+    }
+
+    [TestMethod]
+    public void GuardarUsuario_CorreoDuplicado_LanzaArgumentException()
+    {
+        var datos = new Datos();
+        datos.GuardarUsuario(CrearUsuario(-1, "ana@example.com"));
+
+        Assert.ThrowsExactly<ArgumentException>(
+            () => datos.GuardarUsuario(CrearUsuario(-1, "ANA@example.com")));
+    }
+
+    [TestMethod]
+    public void GuardarUsuario_IdCero_SeTrataComoUsuarioNuevo()
+    {
+        var datos = new Datos();
+        var usuario = CrearUsuario(0, "ana@example.com");
+
+        datos.GuardarUsuario(usuario);
+
+        Assert.AreEqual(3, usuario.IdUsuario);
+        Assert.AreSame(usuario, datos.LeerUsuario(3));
     }
 
     private static Usuario CrearUsuario(int id, string correo)

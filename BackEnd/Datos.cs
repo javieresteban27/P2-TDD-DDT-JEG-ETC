@@ -23,21 +23,13 @@ namespace BackEnd
 
         public Datos()
         {
-            var usuarioPrueba = new Usuario
-            {
-                IdUsuario = 1,
-                Nombre_usuario = "Usuario de prueba",
-                Nombre = "Usuario",
-                Apellidos = "de prueba",
-                Mail = "usuario@test.com",
-                Password = ServicioHash.Generar("Clave123!"),
-                TieneCredencialesConfiguradas = true
+            var administrador = CrearUsuarioInicial(1, "uadmin", "Administrador", "Sistema General", "uadmin@ubu.es");
+            var tester = CrearUsuarioInicial(2, "utester", "Tester", "De Pruebas", "utester@ubu.es");
 
-            };
+            Usuarios.Add(administrador.IdUsuario, administrador);
+            Usuarios.Add(tester.IdUsuario, tester);
 
-            Usuarios.Add(usuarioPrueba.IdUsuario, usuarioPrueba);
-
-            SiguienteIdUsuario = 2;
+            SiguienteIdUsuario = 3;
 
             var proyectoPrueba = new Proyecto
             { 
@@ -50,11 +42,29 @@ namespace BackEnd
             Proyectos.Add(proyectoPrueba.Id, proyectoPrueba);
         }
 
+        private static Usuario CrearUsuarioInicial(int id, string login, string nombre, string apellidos, string mail)
+        {
+            return new Usuario
+            {
+                IdUsuario = id,
+                Nombre_usuario = login,
+                Nombre = nombre,
+                Apellidos = apellidos,
+                Mail = mail,
+                Password = ServicioHash.Generar("Clave123!"),
+                TieneCredencialesConfiguradas = true
+            };
+        }
+
         #region USUARIOS
 
         public Usuario? GuardarUsuario(Usuario usuario)
         {
-            if (usuario.IdUsuario < 0)
+            ArgumentNullException.ThrowIfNull(usuario);
+
+            ComprobarCorreoNoDuplicado(usuario);
+
+            if (usuario.IdUsuario <= 0)
             {
                 while (Usuarios.ContainsKey(SiguienteIdUsuario))
                 {
@@ -82,6 +92,18 @@ namespace BackEnd
             }
 
             return usuario;
+        }
+
+        private void ComprobarCorreoNoDuplicado(Usuario usuario)
+        {
+            Usuario? existente = LeerUsuario(usuario.Mail);
+
+            if (existente != null && existente.IdUsuario != usuario.IdUsuario)
+            {
+                throw new ArgumentException(
+                    "Ya existe un usuario con ese correo.",
+                    nameof(usuario));
+            }
         }
 
         public Usuario? EliminarUsuario(int idUsuario)
@@ -123,6 +145,11 @@ namespace BackEnd
             }
 
             return null;
+        }
+
+        public IEnumerable<Usuario> LeerUsuarios()
+        {
+            return Usuarios.Values;
         }
 
         #endregion

@@ -12,10 +12,11 @@ namespace BackEnd
         public Dictionary<int, Proyecto> Proyectos { get; }
         public List<EntradaLog> Logs { get; }
 
-        # region Usuarios
+        #region Usuarios
         Usuario? GuardarUsuario(Usuario usuario);
         Usuario? LeerUsuario(int idUsuario);
         Usuario? LeerUsuario(string eMail);
+        IEnumerable<Usuario> LeerUsuarios();
         Usuario? EliminarUsuario(int idUsuario);
         # endregion 
 

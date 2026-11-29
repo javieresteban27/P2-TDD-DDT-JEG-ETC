@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../TPMP-ETC-JEG/www/www.csproj" />
   <Project Path="API/API.csproj" Id="ac0293b7-b0fc-447f-993e-56a1d60744fd" />
   <Project Path="APITest/APITest.csproj" Id="c1a91adc-e275-4f8a-beeb-0b43d8982cc0" />
   <Project Path="BackEnd/BackEnd.csproj" />
