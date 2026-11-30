@@ -147,9 +147,22 @@ namespace BackEnd
             return null;
         }
 
-        public IEnumerable<Usuario> LeerUsuarios()
+        public IEnumerable<Usuario> LeerUsuarios(string? nombre = null, bool? activo = null)
         {
-            return Usuarios.Values;
+            return Usuarios.Values
+                .Where(u => CoincideNombre(u, nombre) && CoincideActivo(u, activo))
+                .ToList();
+        }
+
+        private static bool CoincideNombre(Usuario usuario, string? nombre)
+        {
+            return string.IsNullOrWhiteSpace(nombre)
+                || usuario.Nombre.Contains(nombre, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool CoincideActivo(Usuario usuario, bool? activo)
+        {
+            return !activo.HasValue || usuario.Activa == activo.Value;
         }
 
         #endregion

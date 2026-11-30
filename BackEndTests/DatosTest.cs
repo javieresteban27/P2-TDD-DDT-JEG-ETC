@@ -244,6 +244,35 @@ public class DatosTests
         Assert.AreSame(usuario, datos.LeerUsuario(3));
     }
 
+    [TestMethod]
+    [DataRow(null, null, 4)]
+    [DataRow("Ana", null, 1)]
+    [DataRow("ana", null, 1)]
+    [DataRow("Tester", null, 1)]
+    [DataRow("Xyz", null, 0)]
+    [DataRow(null, true, 3)]
+    [DataRow(null, false, 1)]
+    [DataRow("Beatriz", true, 0)]
+    [DataRow("Beatriz", false, 1)]
+    public void LeerUsuarios_ConFiltros_DevuelveLosUsuariosEsperados(
+    string? nombre, bool? activo, int esperados)
+    {
+        var datos = new Datos();
+
+        var ana = CrearUsuario(-1, "ana@example.com");
+        ana.Nombre = "Ana";
+        datos.GuardarUsuario(ana);
+
+        var beatriz = CrearUsuario(-1, "beatriz@example.com");
+        beatriz.Nombre = "Beatriz";
+        beatriz.Activa = false;
+        datos.GuardarUsuario(beatriz);
+
+        List<Usuario> usuarios = datos.LeerUsuarios(nombre, activo).ToList();
+
+        Assert.AreEqual(esperados, usuarios.Count);
+    }
+
     private static Usuario CrearUsuario(int id, string correo)
     {
         return new Usuario

@@ -25,6 +25,7 @@ namespace API.Controllers
 
         }
 
+        [HttpGet("{idUsuario}")]
         public IActionResult Get(int idUsuario)
         {
             var usuario = _datos.LeerUsuario(idUsuario);
@@ -37,6 +38,7 @@ namespace API.Controllers
             return Ok(usuario);
         }
 
+        [HttpPost]
         public IActionResult Post(Usuario nuevoUsuario)
         {
             try
