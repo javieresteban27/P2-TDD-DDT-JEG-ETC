@@ -273,6 +273,69 @@ public class DatosTests
         Assert.AreEqual(esperados, usuarios.Count);
     }
 
+    [TestMethod]
+    public void ModificarUsuario_Existente_ActualizaLosDatosConservaPasswordYRegistraLog()
+    {
+        var datos = new Datos();
+        string hashOriginal = datos.LeerUsuario(1)!.Password.Hash;
+        var cambios = CrearUsuario(0, "nuevo@ubu.es");
+        cambios.Nombre = "Nuevo";
+
+        Usuario? modificado = datos.ModificarUsuario(1, cambios);
+
+        Assert.IsNotNull(modificado);
+        Assert.AreEqual("Nuevo", modificado.Nombre);
+        Assert.AreEqual("nuevo@ubu.es", modificado.Mail);
+        Assert.AreEqual(hashOriginal, modificado.Password.Hash);
+        Assert.AreSame(modificado, datos.LeerUsuario(1));
+        Assert.AreEqual("Usuario actualizado: nuevo@ubu.es", datos.Logs[0].Mensaje);
+    }
+
+    [TestMethod]
+    public void ModificarUsuario_Inexistente_DevuelveNullYNoRegistraLog()
+    {
+        var datos = new Datos();
+
+        Usuario? resultado = datos.ModificarUsuario(999, CrearUsuario(0, "nuevo@ubu.es"));
+
+        Assert.IsNull(resultado);
+        Assert.AreEqual(0, datos.Logs.Count);
+    }
+
+    [TestMethod]
+    public void ModificarUsuario_CorreoDeOtroUsuario_LanzaArgumentException()
+    {
+        var datos = new Datos();
+
+        Assert.ThrowsExactly<ArgumentException>(
+            () => datos.ModificarUsuario(1, CrearUsuario(0, "UTESTER@ubu.es")));
+    }
+
+    [TestMethod]
+    public void ModificarUsuario_ConservandoSuPropioCorreo_NoLanzaExcepcion()
+    {
+        var datos = new Datos();
+
+        Usuario? modificado = datos.ModificarUsuario(1, CrearUsuario(0, "UADMIN@ubu.es"));
+
+        Assert.IsNotNull(modificado);
+    }
+
+    [TestMethod]
+    [DataRow("uadmin", 1)]
+    [DataRow("UTESTER", 2)]
+    [DataRow("noexiste", null)]
+    [DataRow("", null)]
+    [DataRow(null, null)]
+    public void LeerUsuarioPorLogin_DevuelveElUsuarioEsperado(string? login, int? idEsperado)
+    {
+        var datos = new Datos();
+
+        Usuario? usuario = datos.LeerUsuarioPorLogin(login);
+
+        Assert.AreEqual(idEsperado, usuario?.IdUsuario);
+    }
+
     private static Usuario CrearUsuario(int id, string correo)
     {
         return new Usuario

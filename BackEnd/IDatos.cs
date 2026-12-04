@@ -18,7 +18,11 @@ namespace BackEnd
         Usuario? LeerUsuario(string eMail);
         IEnumerable<Usuario> LeerUsuarios(string? nombre = null, bool? activo = null);
         Usuario? EliminarUsuario(int idUsuario);
-        # endregion 
+        Usuario? ModificarUsuario(int idUsuario, Usuario cambios);
+
+        Usuario? LeerUsuarioPorLogin(string? login);
+
+        #endregion
 
         #region Roles
         Rol? GuardarRol(Rol rol);

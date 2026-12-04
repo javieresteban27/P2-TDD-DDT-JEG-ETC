@@ -62,8 +62,7 @@ namespace BackEnd
         {
             ArgumentNullException.ThrowIfNull(usuario);
 
-            ComprobarCorreoNoDuplicado(usuario);
-
+            ComprobarCorreoNoDuplicado(usuario.Mail, usuario.IdUsuario);
             if (usuario.IdUsuario <= 0)
             {
                 while (Usuarios.ContainsKey(SiguienteIdUsuario))
@@ -94,15 +93,17 @@ namespace BackEnd
             return usuario;
         }
 
-        private void ComprobarCorreoNoDuplicado(Usuario usuario)
+        private void ComprobarCorreoNoDuplicado(string mail, int idUsuario)
         {
-            Usuario? existente = LeerUsuario(usuario.Mail);
+            bool duplicado = Usuarios.Values.Any(u =>
+                u.IdUsuario != idUsuario &&
+                string.Equals(u.Mail, mail, StringComparison.OrdinalIgnoreCase));
 
-            if (existente != null && existente.IdUsuario != usuario.IdUsuario)
+            if (duplicado)
             {
                 throw new ArgumentException(
                     "Ya existe un usuario con ese correo.",
-                    nameof(usuario));
+                    nameof(mail));
             }
         }
 
@@ -163,6 +164,38 @@ namespace BackEnd
         private static bool CoincideActivo(Usuario usuario, bool? activo)
         {
             return !activo.HasValue || usuario.Activa == activo.Value;
+        }
+
+        public Usuario? ModificarUsuario(int idUsuario, Usuario cambios)
+        {
+            Usuario? existente = LeerUsuario(idUsuario);
+
+            if (existente is null)
+            {
+                return null;
+            }
+
+            ComprobarCorreoNoDuplicado(cambios.Mail, idUsuario);
+
+            existente.Nombre_usuario = cambios.Nombre_usuario;
+            existente.Nombre = cambios.Nombre;
+            existente.Apellidos = cambios.Apellidos;
+            existente.Mail = cambios.Mail;
+
+            AgregarLog(new EntradaLog($"Usuario actualizado: {existente.Mail}"));
+
+            return existente;
+        }
+
+        public Usuario? LeerUsuarioPorLogin(string? login)
+        {
+            if (string.IsNullOrWhiteSpace(login))
+            {
+                return null;
+            }
+
+            return Usuarios.Values.FirstOrDefault(u =>
+                string.Equals(u.Nombre_usuario, login, StringComparison.OrdinalIgnoreCase));
         }
 
         #endregion
