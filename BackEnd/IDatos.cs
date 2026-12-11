@@ -34,6 +34,8 @@ namespace BackEnd
         Proyecto? GuardarProyecto(Proyecto proyecto);
         Proyecto? LeerProyecto(int idProyecto);
         Proyecto? EliminarProyecto(int idProyecto);
+
+        IEnumerable<Proyecto> LeerProyectos();
         #endregion
 
         #region Log

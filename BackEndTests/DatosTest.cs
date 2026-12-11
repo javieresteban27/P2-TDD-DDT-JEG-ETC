@@ -348,3 +348,45 @@ public class DatosTests
         };
     }
 }
+
+[TestClass]
+public class DatosLeerProyectosTests
+{
+    [TestMethod]
+    public void LeerProyectos_DatosIniciales_DevuelveElProyectoDePrueba()
+    {
+        var datos = new Datos();
+
+        List<Proyecto> proyectos = datos.LeerProyectos().ToList();
+
+        Assert.AreEqual(1, proyectos.Count);
+        Assert.AreEqual(1, proyectos[0].Id);
+        Assert.AreEqual("Proyecto test", proyectos[0].Nombre);
+        Assert.AreEqual("PT", proyectos[0].Siglas);
+    }
+
+    [TestMethod]
+    public void LeerProyectos_TrasGuardarOtro_DevuelveAmbos()
+    {
+        var datos = new Datos();
+        datos.GuardarProyecto(new Proyecto { Id = 2, Nombre = "Proyecto B" });
+
+        List<Proyecto> proyectos = datos.LeerProyectos().ToList();
+
+        Assert.AreEqual(2, proyectos.Count);
+        Assert.IsTrue(proyectos.Any(p => p.Id == 1 && p.Nombre == "Proyecto test"));
+        Assert.IsTrue(proyectos.Any(p => p.Id == 2 && p.Nombre == "Proyecto B"));
+    }
+
+    [TestMethod]
+    public void LeerProyectos_SinProyectos_DevuelveColeccionVacia()
+    {
+        var datos = new Datos();
+        datos.Reiniciar();
+
+        IEnumerable<Proyecto> proyectos = datos.LeerProyectos();
+
+        Assert.IsNotNull(proyectos);
+        Assert.AreEqual(0, proyectos.Count());
+    }
+}

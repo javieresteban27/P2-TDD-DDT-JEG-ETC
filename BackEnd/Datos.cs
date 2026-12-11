@@ -265,6 +265,11 @@ namespace BackEnd
                     : null;
         }
 
+        public IEnumerable<Proyecto> LeerProyectos()
+        {
+            return Proyectos.Values.ToList();
+        }
+
         public Proyecto? EliminarProyecto(int idProyecto)
         {
             if (!Proyectos.Remove(
