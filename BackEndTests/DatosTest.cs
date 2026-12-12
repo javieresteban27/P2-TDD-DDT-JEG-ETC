@@ -390,3 +390,101 @@ public class DatosLeerProyectosTests
         Assert.AreEqual(0, proyectos.Count());
     }
 }
+
+[TestClass]
+public class DatosAsignacionesTests
+{
+    [TestMethod]
+    public void GuardarAsignacion_AnadeLaAsignacionYLaDevuelve()
+    {
+        var datos = new Datos();
+        var asignacion = new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 1 };
+
+        AsignacionProyecto? guardada = datos.GuardarAsignacion(asignacion);
+
+        Assert.AreSame(asignacion, guardada);
+        Assert.AreEqual(1, datos.Asignaciones.Count);
+        Assert.AreSame(asignacion, datos.Asignaciones[0]);
+    }
+
+    [TestMethod]
+    public void LeerUsuariosDeProyecto_VariosUsuarios_DevuelveTodosLosAsignados()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 1 });
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 2, IdRol = 2 });
+
+        List<Usuario> usuarios = datos.LeerUsuariosDeProyecto(1).ToList();
+
+        Assert.AreEqual(2, usuarios.Count);
+        Assert.IsTrue(usuarios.Any(u => u.IdUsuario == 1));
+        Assert.IsTrue(usuarios.Any(u => u.IdUsuario == 2));
+    }
+
+    [TestMethod]
+    public void LeerUsuariosDeProyecto_AsignacionesDeOtroProyecto_NoLasIncluye()
+    {
+        var datos = new Datos();
+        // Id explícito: con Id <= 0 GuardarProyecto asigna -1 (fallo latente, Bloque 3).
+        datos.GuardarProyecto(new Proyecto { Id = 2, Nombre = "Proyecto B" });
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 1 });
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 2, IdUsuario = 2, IdRol = 1 });
+
+        List<Usuario> usuarios = datos.LeerUsuariosDeProyecto(1).ToList();
+
+        Assert.AreEqual(1, usuarios.Count);
+        Assert.AreSame(datos.LeerUsuario(1), usuarios[0]);
+    }
+
+    [TestMethod]
+    [DataRow(1)]   // el proyecto existe pero no tiene asignaciones
+    [DataRow(999)] // el proyecto no existe
+    public void LeerUsuariosDeProyecto_SinAsignaciones_DevuelveListaVacia(int idProyecto)
+    {
+        var datos = new Datos();
+
+        List<Usuario> usuarios = datos.LeerUsuariosDeProyecto(idProyecto).ToList();
+
+        Assert.AreEqual(0, usuarios.Count);
+    }
+
+    [TestMethod]
+    public void Reiniciar_VaciaLasAsignaciones()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 1 });
+
+        datos.Reiniciar();
+
+        Assert.AreEqual(0, datos.Asignaciones.Count);
+    }
+
+    [TestMethod]
+    public void LeerAsignacion_AsignacionExistente_DevuelveLaAsignacion()
+    {
+        var datos = new Datos();
+        datos.GuardarProyecto(new Proyecto { Id = 2, Nombre = "Proyecto B" });
+        var asignacion = new AsignacionProyecto { IdProyecto = 2, IdUsuario = 1, IdRol = 3 };
+        datos.GuardarAsignacion(asignacion);
+
+        AsignacionProyecto? resultado = datos.LeerAsignacion(2, 1);
+
+        Assert.AreSame(asignacion, resultado);
+    }
+
+    [TestMethod]
+    [DataRow(1, 1)]     // el usuario solo está asignado a otro proyecto
+    [DataRow(2, 2)]     // el proyecto tiene asignaciones, pero de otro usuario
+    [DataRow(999, 1)]   // el proyecto no existe
+    [DataRow(2, 999)]   // el usuario no existe
+    public void LeerAsignacion_SinAsignacion_DevuelveNull(int idProyecto, int idUsuario)
+    {
+        var datos = new Datos();
+        datos.GuardarProyecto(new Proyecto { Id = 2, Nombre = "Proyecto B" });
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 2, IdUsuario = 1, IdRol = 3 });
+
+        AsignacionProyecto? resultado = datos.LeerAsignacion(idProyecto, idUsuario);
+
+        Assert.IsNull(resultado);
+    }
+}

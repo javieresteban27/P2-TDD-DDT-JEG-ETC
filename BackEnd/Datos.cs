@@ -353,12 +353,43 @@ namespace BackEnd
 
         #endregion
 
+
+        #region ASIGNACIONES
+
+        public List<AsignacionProyecto> Asignaciones { get; }
+            = new List<AsignacionProyecto>();
+
+        public AsignacionProyecto? GuardarAsignacion(AsignacionProyecto asignacion)
+        {
+            Asignaciones.Add(asignacion);
+
+            return asignacion;
+        }
+
+        public IEnumerable<Usuario> LeerUsuariosDeProyecto(int idProyecto)
+        {
+            return Asignaciones
+                .Where(a => a.IdProyecto == idProyecto)
+                .Select(a => LeerUsuario(a.IdUsuario))
+                .OfType<Usuario>()
+                .ToList();
+        }
+
+        public AsignacionProyecto? LeerAsignacion(int idProyecto, int idUsuario)
+        {
+            return Asignaciones.FirstOrDefault(
+                a => a.IdProyecto == idProyecto && a.IdUsuario == idUsuario);
+        }
+
+        #endregion
+
         public void Reiniciar()
         {
             Usuarios.Clear();
             Roles.Clear();
             Proyectos.Clear();
             Logs.Clear();
+            Asignaciones.Clear();
 
             SiguienteIdUsuario = 1;
             SiguienteIdRol = 1;

@@ -43,6 +43,14 @@ namespace BackEnd
         int LimpiarLog();
         #endregion
 
+        #region Asignaciones
+        public List<AsignacionProyecto> Asignaciones { get; }
+        AsignacionProyecto? GuardarAsignacion(AsignacionProyecto asignacion);
+        IEnumerable<Usuario> LeerUsuariosDeProyecto(int idProyecto);
+        AsignacionProyecto? LeerAsignacion(int idProyecto, int idUsuario);
+
+        #endregion
+
         void Reiniciar();
     }
 }
