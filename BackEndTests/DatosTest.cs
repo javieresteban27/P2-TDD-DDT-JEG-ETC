@@ -488,3 +488,192 @@ public class DatosAsignacionesTests
         Assert.IsNull(resultado);
     }
 }
+
+[TestClass]
+public class DatosIdsTests
+{
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    [DataRow(-100)]
+    public void GuardarProyecto_SinIdValido_AsignaElSiguienteIdLibre(int idInicial)
+    {
+        var datos = new Datos();
+        var proyecto = new Proyecto { Id = idInicial, Nombre = "Proyecto B" };
+
+        datos.GuardarProyecto(proyecto);
+
+        // El Id 1 ya lo usa el proyecto de prueba
+        Assert.AreEqual(2, proyecto.Id);
+        Assert.AreSame(proyecto, datos.LeerProyecto(2));
+    }
+
+    [TestMethod]
+    public void GuardarRol_SinId_AsignaIdsPositivosConsecutivos()
+    {
+        var datos = new Datos();
+        var primero = new Rol { Nombre = "Gestor" };
+        var segundo = new Rol { Nombre = "Lector" };
+
+        datos.GuardarRol(primero);
+        datos.GuardarRol(segundo);
+
+        Assert.AreEqual(1, primero.Id);
+        Assert.AreEqual(2, segundo.Id);
+    }
+}
+
+[TestClass]
+public class DatosUnRolPorProyectoTests
+{
+    [TestMethod]
+    [DataRow(2)] // mismo rol
+    [DataRow(3)] // otro rol
+    public void GuardarAsignacion_UsuarioYaAsignado_LanzaArgumentException(int idRolNuevo)
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        Assert.ThrowsExactly<ArgumentException>(() => datos.GuardarAsignacion(
+            new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = idRolNuevo }));
+        Assert.AreEqual(1, datos.Asignaciones.Count);
+    }
+
+    [TestMethod]
+    public void GuardarAsignacion_MismoUsuarioEnOtroProyecto_SePermite()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 2, IdUsuario = 1, IdRol = 2 });
+
+        Assert.AreEqual(2, datos.Asignaciones.Count);
+    }
+}
+
+// Ciclo 23
+[TestClass]
+public class DatosModificarAsignacionTests
+{
+    [TestMethod]
+    public void ModificarAsignacion_Existente_CambiaElRol()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        AsignacionProyecto? resultado = datos.ModificarAsignacion(1, 1, 3);
+
+        Assert.IsNotNull(resultado);
+        Assert.AreEqual(3, datos.LeerAsignacion(1, 1)!.IdRol);
+        Assert.AreEqual(1, datos.Asignaciones.Count);
+    }
+
+    [TestMethod]
+    [DataRow(1, 2)]
+    [DataRow(999, 1)]
+    [DataRow(1, 999)]
+    public void ModificarAsignacion_Inexistente_DevuelveNull(int idProyecto, int idUsuario)
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        Assert.IsNull(datos.ModificarAsignacion(idProyecto, idUsuario, 3));
+    }
+}
+
+// Ciclo 24
+[TestClass]
+public class DatosEliminarAsignacionTests
+{
+    [TestMethod]
+    public void EliminarAsignacion_Existente_LaEliminaYConservaElUsuario()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        AsignacionProyecto? eliminada = datos.EliminarAsignacion(1, 1);
+
+        Assert.IsNotNull(eliminada);
+        Assert.IsNull(datos.LeerAsignacion(1, 1));
+        Assert.IsNotNull(datos.LeerUsuario(1));
+    }
+
+    [TestMethod]
+    [DataRow(1, 2)]
+    [DataRow(999, 1)]
+    [DataRow(1, 999)]
+    public void EliminarAsignacion_Inexistente_DevuelveNull(int idProyecto, int idUsuario)
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+
+        Assert.IsNull(datos.EliminarAsignacion(idProyecto, idUsuario));
+        Assert.AreEqual(1, datos.Asignaciones.Count);
+    }
+}
+
+// Ciclo 25
+[TestClass]
+public class DatosEliminarUsuarioAsignadoTests
+{
+    [TestMethod]
+    public void EliminarUsuario_ConAsignaciones_EliminaSoloLasSuyas()
+    {
+        var datos = new Datos();
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = 2 });
+        datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 2, IdRol = 2 });
+
+        datos.EliminarUsuario(2);
+
+        Assert.IsNull(datos.LeerAsignacion(1, 2));
+        Assert.IsNotNull(datos.LeerAsignacion(1, 1));
+    }
+}
+
+// Ciclo 26: DDT con lista de tuplas (dato de prueba, resultado esperado)
+[TestClass]
+public class DatosTieneAccesoTests
+{
+    public static IEnumerable<(string Escenario, bool Esperado)> CasosAcceso =>
+        new List<(string, bool)>
+        {
+            ("correcto", true),
+            ("caducidad futura", true),
+            ("sin asignacion", false),
+            ("cuenta inactiva", false),
+            ("cuenta caducada", false),
+            ("proyecto cancelado", false),
+            ("proyecto finalizado", false),
+            ("rol inactivo", false),
+            ("rol inexistente", false)
+        };
+
+    [TestMethod]
+    [DynamicData(nameof(CasosAcceso))]
+    public void TieneAcceso_SegunElEscenario_DevuelveLoEsperado(string escenario, bool esperado)
+    {
+        var datos = new Datos();
+        var rol = new Rol { Id = 2, Nombre = "Gestor" };
+        datos.GuardarRol(rol);
+        Usuario usuario = datos.LeerUsuario(1)!;
+        Proyecto proyecto = datos.LeerProyecto(1)!;
+
+        if (escenario != "sin asignacion")
+        {
+            int idRol = escenario == "rol inexistente" ? 99 : 2;
+            datos.GuardarAsignacion(new AsignacionProyecto { IdProyecto = 1, IdUsuario = 1, IdRol = idRol });
+        }
+
+        switch (escenario)
+        {
+            case "caducidad futura": usuario.CaducidadCuenta = DateTime.Now.AddDays(1); break;
+            case "cuenta inactiva": usuario.Activa = false; break;
+            case "cuenta caducada": usuario.CaducidadCuenta = DateTime.Now.AddDays(-1); break;
+            case "proyecto cancelado": proyecto.Cancelar(); break;
+            case "proyecto finalizado": proyecto.Finalizar(); break;
+            case "rol inactivo": rol.Desactivar(); break;
+        }
+
+        Assert.AreEqual(esperado, datos.TieneAcceso(1, 1));
+    }
+}

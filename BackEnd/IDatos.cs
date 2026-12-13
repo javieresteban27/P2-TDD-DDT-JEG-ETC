@@ -48,6 +48,9 @@ namespace BackEnd
         AsignacionProyecto? GuardarAsignacion(AsignacionProyecto asignacion);
         IEnumerable<Usuario> LeerUsuariosDeProyecto(int idProyecto);
         AsignacionProyecto? LeerAsignacion(int idProyecto, int idUsuario);
+        AsignacionProyecto? ModificarAsignacion(int idProyecto, int idUsuario, int idRol);
+        AsignacionProyecto? EliminarAsignacion(int idProyecto, int idUsuario);
+        bool TieneAcceso(int idProyecto, int idUsuario);
 
         #endregion
 

@@ -1,6 +1,7 @@
 ﻿using BackEnd;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Nucleo.Modelos;
 using Nucleo.Seguridad;
 
@@ -12,9 +13,14 @@ namespace API.Controllers
     {
         private readonly Datos _datos;
 
-        public UsuariosController()
+        public UsuariosController() : this(new Datos())
         {
-            _datos = new Datos();
+        }
+
+        [ActivatorUtilitiesConstructor]
+        public UsuariosController(Datos datos)
+        {
+            _datos = datos;
         }
 
         [HttpGet]

@@ -17,9 +17,9 @@ namespace BackEnd
         public List<EntradaLog> Logs { get; }
             = new List<EntradaLog>();
 
-        private int SiguienteIdUsuario = -1;
-        private int SiguienteIdRol = -1;
-        private int SiguienteIdProyecto = -1;
+        private int SiguienteIdUsuario = 1;
+        private int SiguienteIdRol = 1;
+        private int SiguienteIdProyecto = 1;
 
         public Datos()
         {
@@ -115,6 +115,8 @@ namespace BackEnd
             {
                 return null;
             }
+
+            Asignaciones.RemoveAll(a => a.IdUsuario == idUsuario);
 
             AgregarLog(
                 new EntradaLog(
@@ -361,6 +363,13 @@ namespace BackEnd
 
         public AsignacionProyecto? GuardarAsignacion(AsignacionProyecto asignacion)
         {
+            if (LeerAsignacion(asignacion.IdProyecto, asignacion.IdUsuario) != null)
+            {
+                throw new ArgumentException(
+                    "El usuario ya tiene un rol en este proyecto.",
+                    nameof(asignacion));
+            }
+
             Asignaciones.Add(asignacion);
 
             return asignacion;
@@ -379,6 +388,60 @@ namespace BackEnd
         {
             return Asignaciones.FirstOrDefault(
                 a => a.IdProyecto == idProyecto && a.IdUsuario == idUsuario);
+        }
+
+        public AsignacionProyecto? ModificarAsignacion(int idProyecto, int idUsuario, int idRol)
+        {
+            AsignacionProyecto? asignacion = LeerAsignacion(idProyecto, idUsuario);
+
+            if (asignacion is null)
+            {
+                return null;
+            }
+
+            asignacion.IdRol = idRol;
+
+            return asignacion;
+        }
+
+        public AsignacionProyecto? EliminarAsignacion(int idProyecto, int idUsuario)
+        {
+            AsignacionProyecto? asignacion = LeerAsignacion(idProyecto, idUsuario);
+
+            if (asignacion is null)
+            {
+                return null;
+            }
+
+            Asignaciones.Remove(asignacion);
+
+            return asignacion;
+        }
+
+        public bool TieneAcceso(int idProyecto, int idUsuario)
+        {
+            AsignacionProyecto? asignacion = LeerAsignacion(idProyecto, idUsuario);
+
+            if (asignacion is null)
+            {
+                return false;
+            }
+
+            Usuario? usuario = LeerUsuario(idUsuario);
+            Proyecto? proyecto = LeerProyecto(idProyecto);
+            Rol? rol = LeerRol(asignacion.IdRol);
+
+            return usuario is { Activa: true }
+                && !CuentaCaducada(usuario)
+                && proyecto is { Activo: true }
+                && rol is { Activo: true };
+        }
+
+        private static bool CuentaCaducada(Usuario usuario)
+        {
+            // DateTime.MinValue significa que la cuenta no caduca
+            return usuario.CaducidadCuenta != DateTime.MinValue
+                && usuario.CaducidadCuenta <= DateTime.Now;
         }
 
         #endregion

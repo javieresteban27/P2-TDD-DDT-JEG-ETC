@@ -13,10 +13,11 @@ namespace API.Controllers
     {
         private readonly Datos _datos;
 
-        [ActivatorUtilitiesConstructor]
         public ProyectosController() : this(new Datos())
         {
         }
+
+        [ActivatorUtilitiesConstructor]
 
         public ProyectosController(Datos datos)
         {
@@ -87,10 +88,95 @@ namespace API.Controllers
             return Ok(new RolResumen(rol.Id, rol.Nombre, rol.Descripcion));
         }
 
+        [HttpPost("{idProyecto}/usuarios")]
+        public IActionResult AsignarUsuario(int idProyecto, AsignarUsuarioRequest? peticion)
+        {
+            if (peticion is null || peticion.IdUsuario <= 0 || peticion.IdRol <= 0)
+            {
+                return BadRequest();
+            }
+
+            if (!TryObtenerProyectoYUsuario(idProyecto, peticion.IdUsuario, out IActionResult? error))
+            {
+                return error;
+            }
+
+            if (_datos.LeerRol(peticion.IdRol) == null)
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                _datos.GuardarAsignacion(new AsignacionProyecto
+                {
+                    IdProyecto = idProyecto,
+                    IdUsuario = peticion.IdUsuario,
+                    IdRol = peticion.IdRol
+                });
+            }
+            catch (ArgumentException)
+            {
+                return Conflict();
+            }
+
+            return CreatedAtAction(
+                nameof(GetRol),
+                new { idProyecto, idUsuario = peticion.IdUsuario },
+                new AsignacionResumen(idProyecto, peticion.IdUsuario, peticion.IdRol));
+        }
+
+        [HttpPut("{idProyecto}/usuarios/{idUsuario}/rol")]
+        public IActionResult ModificarRol(int idProyecto, int idUsuario, ModificarRolRequest? peticion)
+        {
+            if (peticion is null || peticion.IdRol <= 0)
+            {
+                return BadRequest();
+            }
+
+            if (!TryObtenerAsignacion(idProyecto, idUsuario, out _, out IActionResult? error))
+            {
+                return error;
+            }
+
+            if (_datos.LeerRol(peticion.IdRol) == null)
+            {
+                return NotFound();
+            }
+
+            _datos.ModificarAsignacion(idProyecto, idUsuario, peticion.IdRol);
+
+            return NoContent();
+        }
+
+        [HttpDelete("{idProyecto}/usuarios/{idUsuario}")]
+        public IActionResult QuitarUsuario(int idProyecto, int idUsuario)
+        {
+            if (!TryObtenerAsignacion(idProyecto, idUsuario, out _, out IActionResult? error))
+            {
+                return error;
+            }
+
+            _datos.EliminarAsignacion(idProyecto, idUsuario);
+
+            return NoContent();
+        }
+
+        [HttpGet("{idProyecto}/usuarios/{idUsuario}/acceso")]
+        public IActionResult GetAcceso(int idProyecto, int idUsuario)
+        {
+            if (!TryObtenerProyectoYUsuario(idProyecto, idUsuario, out IActionResult? error))
+            {
+                return error;
+            }
+
+            return Ok(new AccesoResumen(_datos.TieneAcceso(idProyecto, idUsuario)));
+        }
+
         private bool TryObtenerProyecto(
-    int idProyecto,
-    [NotNullWhen(true)] out Proyecto? proyecto,
-    [NotNullWhen(false)] out IActionResult? error)
+            int idProyecto,
+            [NotNullWhen(true)] out Proyecto? proyecto,
+            [NotNullWhen(false)] out IActionResult? error)
         {
             proyecto = null;
             error = null;
@@ -112,14 +198,11 @@ namespace API.Controllers
             return true;
         }
 
-        private bool TryObtenerAsignacion(
-    int idProyecto,
-    int idUsuario,
-    [NotNullWhen(true)] out AsignacionProyecto? asignacion,
-    [NotNullWhen(false)] out IActionResult? error)
+        private bool TryObtenerProyectoYUsuario(
+            int idProyecto,
+            int idUsuario,
+            [NotNullWhen(false)] out IActionResult? error)
         {
-            asignacion = null;
-
             if (idUsuario <= 0)
             {
                 error = BadRequest();
@@ -137,6 +220,22 @@ namespace API.Controllers
                 return false;
             }
 
+            return true;
+        }
+
+        private bool TryObtenerAsignacion(
+            int idProyecto,
+            int idUsuario,
+            [NotNullWhen(true)] out AsignacionProyecto? asignacion,
+            [NotNullWhen(false)] out IActionResult? error)
+        {
+            asignacion = null;
+
+            if (!TryObtenerProyectoYUsuario(idProyecto, idUsuario, out error))
+            {
+                return false;
+            }
+
             asignacion = _datos.LeerAsignacion(idProyecto, idUsuario);
 
             if (asignacion == null)
@@ -145,7 +244,6 @@ namespace API.Controllers
                 return false;
             }
 
-            error = null;
             return true;
         }
     }
@@ -169,4 +267,9 @@ namespace API.Controllers
     int IdRol,
     string Nombre,
     string? Descripcion);
+
+    public record AsignarUsuarioRequest(int IdUsuario, int IdRol);
+    public record ModificarRolRequest(int IdRol);
+    public record AsignacionResumen(int IdProyecto, int IdUsuario, int IdRol);
+    public record AccesoResumen(bool TieneAcceso);
 }
